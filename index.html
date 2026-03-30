@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Тренажёр для менеджеров</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --text: #172033;
+      --muted: #6b7280;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-2: #1d4ed8;
+      --success-bg: #eef8f1;
+      --success-line: #b7e2c3;
+      --danger-bg: #fff3f2;
+      --danger-line: #f1c8c5;
+      --radius: 18px;
+      --shadow: 0 10px 30px rgba(16, 24, 40, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .shell {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255,255,255,0.8);
+      backdrop-filter: blur(8px);
+    }
+
+    .topbar {
+      flex: 0 0 auto;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 60px;
+    }
+
+    .brand {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), #60a5fa);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 700;
+      flex: 0 0 auto;
+    }
+
+    .content {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 18px;
+      min-height: 0;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    .screen.active {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .start-wrap {
+      max-width: 760px;
+      width: 100%;
+      text-align: center;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: clamp(24px, 3vw, 36px);
+      line-height: 1.1;
+      margin: 0 0 12px;
+    }
+
+    .lead {
+      font-size: clamp(15px, 1.7vw, 17px);
+      color: #344054;
+      line-height: 1.5;
+      margin: 0 0 18px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .quote {
+      margin: 16px 0 0;
+      padding: 16px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px dashed #c6d3e5;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #374151;
+    }
+
+    .actions {
+      margin-top: 18px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: white;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .quiz-layout {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 16px;
+      width: 100%;
+      max-width: 980px;
+      height: 100%;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .sidebar,
+    .question-panel,
+    .result-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 6px 18px rgba(16, 24, 40, 0.04);
+    }
+
+    .sidebar,
+    .question-panel {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .question-panel {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .progress-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .progress-rail {
+      height: 8px;
+      background: #eef2f7;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), #60a5fa);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .score-box {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      margin-bottom: 14px;
+    }
+
+    .score-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .score-value {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .sidebar-note {
+      font-size: 13px;
+      color: #475467;
+      line-height: 1.5;
+    }
+
+    .question-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex: 0 0 auto;
+    }
+
+    .question-step {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .question-tag {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-size: 12px;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    .question-title {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      flex: 0 0 auto;
+    }
+
+    .message-box {
+      border-radius: 16px;
+      background: linear-gradient(180deg, #f8fbff 0%, #f5f7fb 100%);
+      border: 1px solid var(--line);
+      padding: 12px 14px;
+      line-height: 1.45;
+      font-size: 14px;
+      margin-bottom: 12px;
+      flex: 0 0 auto;
+    }
+
+    .prompt {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      flex: 0 0 auto;
+    }
+
+    .answers {
+      display: grid;
+      gap: 8px;
+      flex: 0 0 auto;
+      min-height: 0;
+      align-content: start;
+      margin-bottom: 8px;
+    }
+
+    .answer {
+      width: 100%;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 15px;
+      background: #fff;
+      border: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 10px;
+      transition: 0.18s ease;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .answer:hover {
+      border-color: #bfd1f1;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 20px rgba(16, 24, 40, 0.05);
+    }
+
+    .answer.locked {
+      opacity: 0.9;
+    }
+
+    .answer-incorrect {
+      border-color: var(--danger-line);
+      background: var(--danger-bg);
+    }
+
+    .answer-correct {
+      border-color: var(--success-line);
+      background: var(--success-bg);
+    }
+
+    .answer-letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #eff4fb;
+      border: 1px solid #d6deea;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 0;
+      font-size: 12px;
+    }
+
+    .feedback {
+      margin-top: 6px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: transparent;
+      flex: 0 0 auto;
+      min-height: 96px;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+
+    .feedback.show {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .feedback.good {
+      background: var(--success-bg);
+      border-color: var(--success-line);
+    }
+
+    .feedback.bad {
+      background: var(--danger-bg);
+      border-color: var(--danger-line);
+    }
+
+    .feedback-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 4px;
+      min-height: 18px;
+    }
+
+    .feedback-text {
+      line-height: 1.4;
+      color: #374151;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .result-card {
+      padding: 22px;
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .result-score {
+      font-size: clamp(40px, 7vw, 64px);
+      line-height: 1;
+      letter-spacing: -0.05em;
+      font-weight: 900;
+      margin: 6px 0 14px;
+    }
+
+    .result-caption {
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    .result-text {
+      max-width: 52ch;
+      margin: 0 auto 18px;
+      line-height: 1.6;
+      color: #344054;
+      font-size: 16px;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        overflow: auto;
+      }
+
+      .shell {
+        min-height: 100vh;
+        height: auto;
+      }
+
+      .content {
+        align-items: flex-start;
+        min-height: auto;
+      }
+
+      .screen,
+      .screen.active {
+        height: auto;
+        align-items: flex-start;
+      }
+
+      .quiz-layout,
+      .stats {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+
+      .topbar {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .content {
+        padding: 12px;
+      }
+
+      .topbar {
+        padding: 12px 14px;
+      }
+
+      .question-panel,
+      .sidebar,
+      .result-card {
+        padding: 14px;
+      }
+
+      .answer {
+        grid-template-columns: 28px 1fr;
+        padding: 12px;
+      }
+
+      .answer-letter {
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge">NVC</div>
+        <div>
+          <strong style="display:block;color:#111827;">Тренажёр для менеджеров</strong>
+          <span>Ответы клиентам</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+      <section id="startScreen" class="screen active">
+        <div class="start-wrap">
+          <h1>Как отвечать клиенту так, чтобы сохранить диалог и перейти к решению</h1>
+
+          <p class="lead">
+            Вам будут предложены реальные сообщения клиента. Выберите вариант ответа и посмотрите, какой из них помогает не уходить от разговора, не оправдываться и не усиливать напряжение.
+          </p>
+
+          <div class="stats">
+            <div class="stat">
+              <span class="stat-label">Формат</span>
+              <span class="stat-value">5 кейсов · 1 ответ</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Для кого</span>
+              <span class="stat-value">Менеджеры до 1 года</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Результат</span>
+              <span class="stat-value">Баллы + разбор</span>
+            </div>
+          </div>
+
+          <div class="quote">
+            Здесь нет «идеальных скриптов».<br><br>
+            Задача тренажёра — научить отличать ответ, который помогает двигаться к решению, от ответа, который звучит вежливо, но не работает.
+          </div>
+
+          <div class="actions">
+            <button class="btn" id="startBtn">Начать</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="quizScreen" class="screen">
+        <div class="quiz-layout">
+          <aside class="sidebar">
+            <div class="progress-label">Прогресс</div>
+            <div class="progress-rail">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+
+            <div class="score-box">
+              <span class="score-label">Текущий результат</span>
+              <div class="score-value"><span id="scoreValue">0</span> / 5</div>
+            </div>
+
+            <div class="sidebar-note">
+              Балл начисляется, если верный ответ выбран с первой попытки.
+            </div>
+          </aside>
+
+          <div class="question-panel">
+            <div class="question-meta">
+              <div class="question-step" id="questionStep">Кейс 1 из 5</div>
+              <div class="question-tag">Тренажёр-квиз</div>
+            </div>
+
+            <div class="question-title">Сообщение клиента</div>
+            <div class="message-box" id="messageText"></div>
+
+            <div class="prompt">Как вы ответите в этой ситуации?</div>
+            <div class="answers" id="answersContainer"></div>
+
+            <div class="feedback" id="feedbackBox">
+              <div class="feedback-title" id="feedbackTitle"></div>
+              <div class="feedback-text" id="feedbackText"></div>
+              <button class="btn" id="nextBtn">Далее</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="resultScreen" class="screen">
+        <div class="result-card">
+          <h2 style="font-size:30px; margin:0 0 8px;">Результат</h2>
+          <div class="result-caption">Количество верных ответов с первой попытки</div>
+          <div class="result-score" id="finalScore">0 / 5</div>
+          <p class="result-text" id="resultText"></p>
+
+          <div class="actions">
+            <button class="btn" id="restartBtn">Пройти ещё раз</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'nvc_quiz_last_score';
+    const STORAGE_DATE_KEY = 'nvc_quiz_last_score_date';
+
+    const quizData = [
+      {
+        message: '«Вы снова задержали сроки. Это уже не первый раз, с вами невозможно работать.»',
+        answers: [
+          { text: 'Сроки сдвинулись из-за подрядчика, сейчас команда уже разбирается с ситуацией.', correct: false },
+          { text: 'Извините за задержку, уточню у коллег текущий статус и вернусь с ответом.', correct: false },
+          { text: 'Сроки сдвинулись, и это повлияло на вашу работу. Давайте посмотрим, что можно сейчас ускорить.', correct: true },
+          { text: 'Такие ситуации иногда случаются, стараемся по возможности их сокращать.', correct: false }
+        ],
+        feedbackCorrect: 'Это удачный ответ: в нём признаётся влияние ситуации на клиента и появляется следующий шаг, который переводит разговор к решению.',
+        feedbackIncorrect: 'Этот вариант не самый точный. Попробуйте ещё раз и найдите ответ, который лучше удерживает контакт с клиентом и ведёт к решению.'
+      },
+      {
+        message: '«Почему мне никто не отвечает уже два дня? Это нормальный сервис вообще?»',
+        answers: [
+          { text: 'Сейчас высокая загрузка, поэтому ответы могут приходить с задержкой.', correct: false },
+          { text: 'Извините за ожидание, ваш запрос уже в работе.', correct: false },
+          { text: 'Проверю, на каком этапе ваш запрос, и вернусь к вам с обновлением.', correct: true },
+          { text: 'Все обращения обрабатываются по очереди, ответ обязательно будет.', correct: false }
+        ],
+        feedbackCorrect: 'Верный ответ не оправдывает задержку, а берёт на себя проверку статуса и обещает конкретное обновление.',
+        feedbackIncorrect: 'Этот вариант звучит вежливо, но не даёт достаточно ясного следующего шага. Попробуйте выбрать более сильный ответ.'
+      },
+      {
+        message: '«Вы сделали совсем не то, о чём мы договаривались.»',
+        answers: [
+          { text: 'Мы ориентировались на согласованное техническое задание.', correct: false },
+          { text: 'Передам команде, чтобы ещё раз посмотрели результат.', correct: false },
+          { text: 'Давайте уточним, в чём именно результат отличается, чтобы это можно было исправить.', correct: true },
+          { text: 'Это решение было согласовано на предыдущем этапе.', correct: false }
+        ],
+        feedbackCorrect: 'Этот ответ не спорит и не уходит в пересылку. Он переводит эмоциональную претензию в уточнение, с которым уже можно работать.',
+        feedbackIncorrect: 'Здесь есть либо защита, либо уход от сути. Попробуйте найти вариант, который помогает прояснить расхождение и двигаться дальше.'
+      },
+      {
+        message: '«Меня не устраивает качество работы. Это выглядит непрофессионально.»',
+        answers: [
+          { text: 'Работа выполнена по внутренним стандартам, но можем дополнительно проверить.', correct: false },
+          { text: 'Извините за ситуацию, учтём это в дальнейшей работе.', correct: false },
+          { text: 'Мы старались выполнить задачу максимально качественно.', correct: false },
+          { text: 'Подскажите, пожалуйста, что именно выглядит не так — разберём и доработаем.', correct: true }
+        ],
+        feedbackCorrect: 'Хороший ответ переводит общую негативную оценку в конкретику. Это помогает не спорить о впечатлениях, а перейти к доработке.',
+        feedbackIncorrect: 'Этот вариант не помогает достаточно предметно разобрать ситуацию. Попробуйте выбрать ответ, который переводит разговор в конкретные замечания.'
+      },
+      {
+        message: '«Если это не исправят сегодня, мы будем вынуждены отказаться от сотрудничества.»',
+        answers: [
+          { text: 'Постараемся решить вопрос как можно быстрее, но потребуется время.', correct: false },
+          { text: 'Сегодня внести изменения будет сложно из-за ограничений процесса.', correct: false },
+          { text: 'Передам задачу в приоритет, чтобы её как можно скорее рассмотрели.', correct: false },
+          { text: 'Давайте посмотрим, что реально можно исправить сегодня и какие есть варианты.', correct: true }
+        ],
+        feedbackCorrect: 'Это сильный ответ: он не даёт пустых обещаний и не закрывается процессом, а сразу ищет реалистичный вариант решения на сегодня.',
+        feedbackIncorrect: 'Пока это либо слишком общий ответ, либо уход в процесс. Попробуйте найти вариант, где есть реальное движение к решению сегодня.'
+      }
+    ];
+
+    const startScreen = document.getElementById('startScreen');
+    const quizScreen = document.getElementById('quizScreen');
+    const resultScreen = document.getElementById('resultScreen');
+    const startBtn = document.getElementById('startBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const messageText = document.getElementById('messageText');
+    const answersContainer = document.getElementById('answersContainer');
+    const questionStep = document.getElementById('questionStep');
+    const progressFill = document.getElementById('progressFill');
+    const scoreValue = document.getElementById('scoreValue');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const feedbackTitle = document.getElementById('feedbackTitle');
+    const feedbackText = document.getElementById('feedbackText');
+    const finalScore = document.getElementById('finalScore');
+    const resultText = document.getElementById('resultText');
+
+    const startWrap = document.querySelector('.start-wrap');
+
+    let currentQuestion = 0;
+    let score = 0;
+    let answeredCorrectly = false;
+    let firstAttempt = true;
+    let lockedWrongAnswers = new Set();
+
+    function showScreen(screen) {
+      [startScreen, quizScreen, resultScreen].forEach(el => el.classList.remove('active'));
+      screen.classList.add('active');
+    }
+
+    function startQuiz() {
+      currentQuestion = 0;
+      score = 0;
+      answeredCorrectly = false;
+      firstAttempt = true;
+      lockedWrongAnswers = new Set();
+      scoreValue.textContent = score;
+      showScreen(quizScreen);
+      renderQuestion();
+    }
+
+    function shuffleAnswers(answers) {
+      const copy = answers.map(answer => ({ ...answer }));
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatStoredDate(value) {
+      if (!value) return '';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return '';
+      return date.toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function renderLastScoreNote() {
+      const savedScore = localStorage.getItem(STORAGE_KEY);
+      const savedDate = localStorage.getItem(STORAGE_DATE_KEY);
+      const existing = document.getElementById('lastScoreNote');
+
+      if (!savedScore) {
+        if (existing) existing.remove();
+        return;
+      }
+
+      const dateText = formatStoredDate(savedDate);
+      const noteText = dateText
+        ? `Ваш последний результат — ${savedScore} из 5 · ${dateText}`
+        : `Ваш последний результат — ${savedScore} из 5`;
+
+      if (existing) {
+        existing.textContent = noteText;
+        return;
+      }
+
+      const note = document.createElement('div');
+      note.id = 'lastScoreNote';
+      note.className = 'quote';
+      note.style.marginTop = '12px';
+      note.textContent = noteText;
+      startWrap.appendChild(note);
+    }
+
+    function renderQuestion() {
+      const baseItem = quizData[currentQuestion];
+      const item = {
+        ...baseItem,
+        answers: shuffleAnswers(baseItem.answers)
+      };
+      answeredCorrectly = false;
+      firstAttempt = true;
+      lockedWrongAnswers = new Set();
+      feedbackBox.className = 'feedback';
+      feedbackTitle.textContent = '';
+      feedbackText.textContent = '';
+      nextBtn.style.display = 'none';
+      messageText.textContent = item.message;
+      questionStep.textContent = `Кейс ${currentQuestion + 1} из ${quizData.length}`;
+      progressFill.style.width = `${(currentQuestion / quizData.length) * 100}%`;
+      answersContainer.innerHTML = '';
+      answersContainer.dataset.currentQuestion = JSON.stringify(item);
+
+      item.answers.forEach((answer, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'answer';
+        btn.type = 'button';
+        btn.dataset.index = index;
+        btn.innerHTML = `
+          <span class="answer-letter">${String.fromCharCode(65 + index)}</span>
+          <span>${answer.text}</span>
+        `;
+        btn.addEventListener('click', () => handleAnswer(btn, index));
+        answersContainer.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(buttonEl, answerIndex) {
+      if (answeredCorrectly || lockedWrongAnswers.has(answerIndex)) return;
+
+      const item = JSON.parse(answersContainer.dataset.currentQuestion);
+      const chosen = item.answers[answerIndex];
+      const allButtons = Array.from(document.querySelectorAll('.answer'));
+
+      if (chosen.correct) {
+        answeredCorrectly = true;
+        buttonEl.classList.add('answer-correct');
+
+        if (firstAttempt) {
+          score += 1;
+          scoreValue.textContent = score;
+        }
+
+        allButtons.forEach(btn => {
+          btn.classList.add('locked');
+          btn.disabled = true;
+        });
+
+        feedbackBox.className = 'feedback show good';
+        feedbackTitle.textContent = 'Верный ответ';
+        feedbackText.textContent = item.feedbackCorrect;
+        nextBtn.style.display = 'inline-flex';
+        nextBtn.textContent = currentQuestion === quizData.length - 1 ? 'Посмотреть результат' : 'Далее';
+        progressFill.style.width = `${((currentQuestion + 1) / quizData.length) * 100}%`;
+        return;
+      }
+
+      firstAttempt = false;
+      lockedWrongAnswers.add(answerIndex);
+      buttonEl.classList.add('answer-incorrect', 'locked');
+      buttonEl.disabled = true;
+
+      feedbackBox.className = 'feedback show bad';
+      feedbackTitle.textContent = 'Попробуйте ещё раз';
+      feedbackText.textContent = item.feedbackIncorrect;
+      nextBtn.style.display = 'none';
+    }
+
+    function showResults() {
+      showScreen(resultScreen);
+      finalScore.textContent = `${score} / ${quizData.length}`;
+      localStorage.setItem(STORAGE_KEY, String(score));
+      localStorage.setItem(STORAGE_DATE_KEY, new Date().toISOString());
+      renderLastScoreNote();
+
+      if (score <= 2) {
+        resultText.textContent = 'Пока ответы часто не помогают продвинуть диалог. Стоит сильнее фокусироваться на реакции клиента и следующем рабочем шаге.';
+      } else if (score <= 4) {
+        resultText.textContent = 'В большинстве ситуаций вы выбираете рабочие ответы, но иногда первый выбор уходит в формальность, оправдание или слишком общий комментарий.';
+      } else {
+        resultText.textContent = 'Вы уверенно выбираете ответы, которые помогают сохранить контакт с клиентом и двигаться к решению без лишнего конфликта.';
+      }
+    }
+
+    nextBtn.addEventListener('click', () => {
+      if (!answeredCorrectly) return;
+      if (currentQuestion < quizData.length - 1) {
+        currentQuestion += 1;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    });
+
+    startBtn.addEventListener('click', startQuiz);
+    restartBtn.addEventListener('click', startQuiz);
+    renderLastScoreNote();
+  </script>
+</body>
+</html>
